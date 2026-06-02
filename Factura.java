@@ -56,7 +56,9 @@ public class Factura {
     public double calcularTotal() {
         return calcularSubtotal() + calcularIVA();
     }
-    
+    public OrdenReparacion getOrdenReparacion() { 
+        return ordenReparacion; 
+    }
     // Getters
     public int getId() { return id; }
     public LocalDateTime getFecha() { return fecha; }

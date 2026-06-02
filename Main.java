@@ -14,7 +14,6 @@ import Enumeraciones.TipoCliente;
 import Enumeraciones.TipoEquipo;
 import Excepciones.AutenticacionException;
 
-
 public class Main {
     
     private static SistemaCompuTech sistema;
@@ -22,15 +21,29 @@ public class Main {
     private static DateTimeFormatter dateFormatter;
     private static UsuarioSistema usuarioActual;
     
-    public static void main(String[] args) {
+        public static void main(String[] args) {
+
+            java.sql.Connection cn = Conexion.obtenerConexion();
+        
+        if (cn != null) {
+            System.out.println("¡Ya puedes empezar a programar tus consultas!");
+            try {
+                cn.close(); // Siempre cierra la conexión al terminar
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+
+        // Inicializar servicios
         sistema = SistemaCompuTech.getInstancia();
         scanner = new Scanner(System.in);
         dateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+        SistemaLogs.getInstancia();
+        SistemaNotificaciones.getInstancia();
+        ServicioBusqueda.getInstancia();
+        ServicioReportes.getInstancia();
         
-        System.out.println("============================================");
-        System.out.println("  SISTEMA DE GESTIÓN - COMPUTECH REPAIR");
-        System.out.println("============================================");
-        System.out.println("Inicializando sistema...");
+        mostrarBanner();
         
         // Cargar datos de prueba
         cargarDatosPrueba();
@@ -40,15 +53,30 @@ public class Main {
             mostrarMenuPrincipal();
         }
         
-        System.out.println("\nGracias por usar CompuTech Repair. ¡Hasta luego!");
+        System.out.println("\n╔══════════════════════════════════════════════════════════╗");
+        System.out.println("║   Gracias por usar CompuTech Repair. ¡Hasta luego!      ║");
+        System.out.println("╚══════════════════════════════════════════════════════════╝");
         scanner.close();
     }
     
     /**
-     * Carga datos de prueba para verificar el funcionamiento del sistema.
+     * Muestra el banner de inicio del sistema.
+     */
+    private static void mostrarBanner() {
+        System.out.println("\n╔══════════════════════════════════════════════════════════╗");
+        System.out.println("║                                                          ║");
+        System.out.println("║        SISTEMA DE GESTIÓN - COMPUTECH REPAIR             ║");
+        System.out.println("║        Taller Especializado en Computadores              ║");
+        System.out.println("║        Versión 1.0 - POO University Project              ║");
+        System.out.println("║                                                          ║");
+        System.out.println("╚══════════════════════════════════════════════════════════╝");
+    }
+    
+    /**
+     * Carga datos de prueba para verificar el funcionamiento.
      */
     private static void cargarDatosPrueba() {
-        System.out.println("Cargando datos de prueba...");
+        System.out.println("\n🔄 Inicializando sistema y cargando datos de prueba...");
         
         try {
             // Crear técnicos
@@ -64,8 +92,15 @@ public class Main {
             tecnico2.agregarEspecialidad(EspecialidadTecnico.SOFTWARE);
             tecnico2.agregarEspecialidad(EspecialidadTecnico.RECUPERACION_DATOS);
             
+            Tecnico tecnico3 = new Tecnico("456123789", "Luis García", "3154561237", 
+                                          "Calle 80 #20-30", "luis@computech.com", 
+                                          LocalDateTime.now().minusMonths(3), "L-S 10:00-20:00");
+            tecnico3.agregarEspecialidad(EspecialidadTecnico.HARDWARE);
+            tecnico3.agregarEspecialidad(EspecialidadTecnico.IMPRESORAS);
+            
             sistema.getTecnicos().add(tecnico1);
             sistema.getTecnicos().add(tecnico2);
+            sistema.getTecnicos().add(tecnico3);
             
             // Crear clientes
             Cliente cliente1 = new Cliente("456789123", "María González", "3154567890", 
@@ -74,162 +109,213 @@ public class Main {
                                           "Calle 100 #10-20", "info@techcorp.com", TipoCliente.EMPRESA);
             Cliente cliente3 = new Cliente("321654987", "Pedro Ramírez", "3113216549", 
                                           "Carrera 7 #123-45", "pedro@hotmail.com", TipoCliente.NATURAL);
+            Cliente cliente4 = new Cliente("654987321", "Laura Fernández", "3226549873", 
+                                          "Diagonal 45 #20-15", "laura@gmail.com", TipoCliente.NATURAL);
             
             sistema.getClientes().add(cliente1);
             sistema.getClientes().add(cliente2);
             sistema.getClientes().add(cliente3);
+            sistema.getClientes().add(cliente4);
             
             // Crear equipos
             Equipo equipo1 = new Equipo("EQ001", TipoEquipo.COMPUTADOR_PORTATIL, "Dell", 
                                        "Inspiron 15", "SN123456", 
-                                       "Intel i5, 8GB RAM, 256GB SSD", cliente1);
+                                       "Intel i5-1135G7, 8GB RAM, 256GB SSD", cliente1);
             Equipo equipo2 = new Equipo("EQ002", TipoEquipo.COMPUTADOR_ESCRITORIO, "HP", 
                                        "EliteDesk 800", "SN789012", 
-                                       "Intel i7, 16GB RAM, 512GB SSD", cliente2);
+                                       "Intel i7-10700, 16GB RAM, 512GB SSD", cliente2);
             Equipo equipo3 = new Equipo("EQ003", TipoEquipo.IMPRESORA, "Epson", 
                                        "L3150", "SN345678", 
                                        "Impresora multifuncional, Sistema de tinta continua", cliente1);
+            Equipo equipo4 = new Equipo("EQ004", TipoEquipo.COMPUTADOR_PORTATIL, "Lenovo", 
+                                       "ThinkPad X1", "SN901234", 
+                                       "Intel i7-1165G7, 16GB RAM, 512GB NVMe", cliente3);
+            Equipo equipo5 = new Equipo("EQ005", TipoEquipo.COMPUTADOR_ESCRITORIO, "ASUS", 
+                                       "ROG Strix", "SN567890", 
+                                       "AMD Ryzen 7, 32GB RAM, 1TB SSD, RTX 3070", cliente4);
             
             sistema.getEquipos().add(equipo1);
             sistema.getEquipos().add(equipo2);
             sistema.getEquipos().add(equipo3);
+            sistema.getEquipos().add(equipo4);
+            sistema.getEquipos().add(equipo5);
             
             cliente1.agregarEquipo(equipo1);
             cliente1.agregarEquipo(equipo3);
             cliente2.agregarEquipo(equipo2);
+            cliente3.agregarEquipo(equipo4);
+            cliente4.agregarEquipo(equipo5);
             
             // Crear repuestos
-            Repuesto rep1 = new Repuesto("R001", "Disco Duro SSD 240GB", "SSD Kingston 240GB", 
-                                        CategoriaRepuesto.DISCO_DURO, "Kingston", "ProveedorTech", 
+            Repuesto rep1 = new Repuesto("R001", "Disco Duro SSD 240GB", "SSD Kingston A400 240GB", 
+                                        CategoriaRepuesto.DISCO_DURO, "Kingston", "TechProveedor S.A.", 
                                         120000, 180000, 10, 3, "Estante A-1");
-            Repuesto rep2 = new Repuesto("R002", "Memoria RAM 8GB DDR4", "RAM Corsair 8GB DDR4", 
-                                        CategoriaRepuesto.MEMORIA_RAM, "Corsair", "ProveedorTech", 
+            Repuesto rep2 = new Repuesto("R002", "Memoria RAM 8GB DDR4", "Corsair Vengeance 8GB DDR4 3200MHz", 
+                                        CategoriaRepuesto.MEMORIA_RAM, "Corsair", "TechProveedor S.A.", 
                                         80000, 120000, 15, 5, "Estante A-2");
-            Repuesto rep3 = new Repuesto("R003", "Fuente de Poder 500W", "EVGA 500W 80+", 
-                                        CategoriaRepuesto.FUENTE_PODER, "EVGA", "ProveedorTech", 
+            Repuesto rep3 = new Repuesto("R003", "Fuente de Poder 500W", "EVGA 500W 80+ White", 
+                                        CategoriaRepuesto.FUENTE_PODER, "EVGA", "ElectroParts Ltda.", 
                                         90000, 135000, 2, 3, "Estante B-1");
-            Repuesto rep4 = new Repuesto("R004", "Pasta Térmica", "Arctic MX-4 4g", 
-                                        CategoriaRepuesto.OTRO, "Arctic", "ProveedorTech", 
+            Repuesto rep4 = new Repuesto("R004", "Pasta Térmica 4g", "Arctic MX-4 4g", 
+                                        CategoriaRepuesto.OTRO, "Arctic", "ElectroParts Ltda.", 
                                         15000, 25000, 20, 10, "Estante C-1");
+            Repuesto rep5 = new Repuesto("R005", "Pantalla LCD 15.6\"", "Pantalla LED 15.6\" 1920x1080 30 pines", 
+                                        CategoriaRepuesto.PANTALLA, "Generic", "ScreenParts Co.", 
+                                        180000, 280000, 3, 2, "Estante B-2");
+            Repuesto rep6 = new Repuesto("R006", "Batería Portátil Dell", "Batería Dell Inspiron 15 42Wh", 
+                                        CategoriaRepuesto.BATERIA, "Dell", "BatterySupplier", 
+                                        95000, 150000, 1, 2, "Estante B-3");
+            Repuesto rep7 = new Repuesto("R007", "Ventilador CPU", "Cooler Master Hyper 212", 
+                                        CategoriaRepuesto.VENTILADOR, "Cooler Master", "TechProveedor S.A.", 
+                                        65000, 95000, 8, 4, "Estante C-2");
             
             sistema.getRepuestos().add(rep1);
             sistema.getRepuestos().add(rep2);
             sistema.getRepuestos().add(rep3);
             sistema.getRepuestos().add(rep4);
+            sistema.getRepuestos().add(rep5);
+            sistema.getRepuestos().add(rep6);
+            sistema.getRepuestos().add(rep7);
             
-            // Crear algunas órdenes de reparación de ejemplo
-            OrdenReparacion orden1 = new OrdenReparacion(1, LocalDateTime.now().minusDays(2), 
-                                                         "No enciende, pantalla negra", cliente1, equipo1);
+            // Crear órdenes de reparación de ejemplo
+            OrdenReparacion orden1 = new OrdenReparacion(1, LocalDateTime.now().minusDays(3), 
+                                                         "No enciende, pantalla negra, no da video", 
+                                                         cliente1, equipo1);
             orden1.asignarTecnico(tecnico1);
-            orden1.setDiagnostico("Fallo en la tarjeta madre. Requiere reemplazo.", 4.0);
-            orden1.actualizarEstado(EstadoOrden.EN_REPARACION, "Iniciando reparación");
+            orden1.setDiagnostico("Fallo en tarjeta madre por cortocircuito. Requiere reemplazo de componente SMD.", 6.0);
+            orden1.actualizarEstado(EstadoOrden.EN_REPARACION, "Iniciando reparación de tarjeta madre");
             orden1.usarRepuesto(rep4, 1);
+            orden1.registrarActividad("Inspección visual de tarjeta madre", 1.5);
+            orden1.registrarActividad("Identificado cortocircuito en VRM", 1.0);
             
-            OrdenReparacion orden2 = new OrdenReparacion(2, LocalDateTime.now().minusDays(1), 
-                                                         "Equipo muy lento, se congela constante", cliente2, equipo2);
+            OrdenReparacion orden2 = new OrdenReparacion(2, LocalDateTime.now().minusDays(2), 
+                                                         "Equipo extremadamente lento, se congela al abrir programas", 
+                                                         cliente2, equipo2);
             orden2.asignarTecnico(tecnico2);
-            orden2.actualizarEstado(EstadoOrden.EN_DIAGNOSTICO, "En proceso de diagnóstico");
+            orden2.actualizarEstado(EstadoOrden.EN_DIAGNOSTICO, "Realizando pruebas de rendimiento");
+            orden2.registrarActividad("Pruebas de diagnóstico de rendimiento", 2.0);
+            
+            OrdenReparacion orden3 = new OrdenReparacion(3, LocalDateTime.now().minusDays(1), 
+                                                         "No imprime, cabezal atascado", 
+                                                         cliente1, equipo3);
+            orden3.asignarTecnico(tecnico3);
+            orden3.actualizarEstado(EstadoOrden.EN_DIAGNOSTICO, "Iniciando diagnóstico de impresora");
+            
+            OrdenReparacion orden4 = new OrdenReparacion(4, LocalDateTime.now(), 
+                                                         "Pantalla rota, se cayó", 
+                                                         cliente4, equipo5);
+            orden4.asignarTecnico(tecnico1);
+            orden4.setDiagnostico("Pantalla LCD completamente dañada, requiere reemplazo completo.", 3.0);
+            orden4.usarRepuesto(rep5, 1);
             
             sistema.getOrdenesReparacion().add(orden1);
             sistema.getOrdenesReparacion().add(orden2);
+            sistema.getOrdenesReparacion().add(orden3);
+            sistema.getOrdenesReparacion().add(orden4);
             
             cliente1.agregarReparacion(orden1);
+            cliente1.agregarReparacion(orden3);
             cliente2.agregarReparacion(orden2);
+            cliente4.agregarReparacion(orden4);
+            
             equipo1.agregarReparacion(orden1);
             equipo2.agregarReparacion(orden2);
+            equipo3.agregarReparacion(orden3);
+            equipo5.agregarReparacion(orden4);
             
             // Crear usuarios del sistema
-            UsuarioSistema admin = new UsuarioSistema("admin", "admin123", RolUsuario.ADMINISTRADOR, 
-                                                      new Tecnico("000000000", "Administrador Sistema", 
-                                                                 "3000000000", "Calle Principal", 
-                                                                 "admin@computech.com", 
-                                                                 LocalDateTime.now(), "24/7"));
-            UsuarioSistema recepcionista = new UsuarioSistema("recepcion", "recep123", 
-                                                              RolUsuario.RECEPCIONISTA, null);
-            UsuarioSistema tecnicoUser = new UsuarioSistema("tecnico1", "taller123", 
-                                                            RolUsuario.TECNICO, tecnico1);
+            UsuarioSistema admin = new UsuarioSistema("admin", "admin123", RolUsuario.ADMINISTRADOR, null);
+            UsuarioSistema recepcionista = new UsuarioSistema("recepcion", "recep123", RolUsuario.RECEPCIONISTA, null);
+            UsuarioSistema tecnicoUser1 = new UsuarioSistema("tecnico1", "taller123", RolUsuario.TECNICO, tecnico1);
+            UsuarioSistema tecnicoUser2 = new UsuarioSistema("tecnico2", "taller123", RolUsuario.TECNICO, tecnico2);
             
             sistema.getUsuarios().add(admin);
             sistema.getUsuarios().add(recepcionista);
-            sistema.getUsuarios().add(tecnicoUser);
+            sistema.getUsuarios().add(tecnicoUser1);
+            sistema.getUsuarios().add(tecnicoUser2);
             
-            System.out.println("Datos de prueba cargados exitosamente.");
-            System.out.println("Usuarios disponibles:");
-            System.out.println("  Admin: admin/admin123");
-            System.out.println("  Recepcionista: recepcion/recep123");
-            System.out.println("  Técnico: tecnico1/taller123");
-            System.out.println();
+            System.out.println("✅ Datos de prueba cargados exitosamente.");
+            System.out.println("\n📋 USUARIOS DISPONIBLES PARA PRUEBA:");
+            System.out.println("┌──────────────┬──────────────┬──────────────────┐");
+            System.out.println("│ Usuario      │ Contraseña   │ Rol              │");
+            System.out.println("├──────────────┼──────────────┼──────────────────┤");
+            System.out.println("│ admin        │ admin123     │ Administrador    │");
+            System.out.println("│ recepcion    │ recep123     │ Recepcionista    │");
+            System.out.println("│ tecnico1     │ taller123    │ Técnico          │");
+            System.out.println("│ tecnico2     │ taller123    │ Técnico          │");
+            System.out.println("└──────────────┴──────────────┴──────────────────┘");
             
         } catch (Exception e) {
-            System.err.println("Error al cargar datos de prueba: " + e.getMessage());
+            System.err.println("❌ Error al cargar datos de prueba: " + e.getMessage());
         }
     }
     
     /**
-     * Maneja el proceso de inicio de sesión.
-     * @return true si el inicio de sesión fue exitoso
+     * Inicio de sesión del usuario.
      */
     private static boolean iniciarSesion() {
-        System.out.println("\n--- INICIO DE SESIÓN ---");
+        System.out.println("\n🔐 INICIO DE SESIÓN");
+        System.out.println("─".repeat(50));
         int intentos = 3;
         
         while (intentos > 0) {
-            System.out.print("Usuario: ");
+            System.out.print("👤 Usuario: ");
             String username = scanner.nextLine().trim();
-            System.out.print("Contraseña: ");
+            System.out.print("🔑 Contraseña: ");
             String password = scanner.nextLine();
             
             try {
                 usuarioActual = autenticarUsuario(username, password);
                 if (usuarioActual != null) {
-                    System.out.println("\n¡Bienvenido " + usuarioActual.getUsername() + "!");
-                    System.out.println("Rol: " + usuarioActual.getRol().getDescripcion());
+                    System.out.println("\n✅ Autenticación exitosa.");
+                    System.out.println("👋 Bienvenido/a " + usuarioActual.getUsername() + 
+                                     " | Rol: " + usuarioActual.getRol().getDescripcion());
                     
-                    // Verificar alertas de stock al iniciar sesión
+                    SistemaLogs.getInstancia().registrarOperacion(username, "INICIO_SESION", "Inicio de sesión exitoso");
+                    
+                    // Mostrar alertas de stock al admin y técnicos
                     if (usuarioActual.getRol() == RolUsuario.ADMINISTRADOR || 
                         usuarioActual.getRol() == RolUsuario.TECNICO) {
                         mostrarAlertasStock();
                     }
                     
+                    // Mostrar resumen rápido
+                    mostrarResumenInicio();
+                    
                     return true;
                 }
             } catch (AutenticacionException e) {
-                System.out.println("Error: " + e.getMessage());
+                SistemaLogs.getInstancia().registrarError(username, "INICIO_SESION", e.getMessage());
+                System.out.println("❌ Error: " + e.getMessage());
             }
             
             intentos--;
             if (intentos > 0) {
-                System.out.println("Intentos restantes: " + intentos);
+                System.out.println("⚠️  Intentos restantes: " + intentos);
             }
         }
         
-        System.out.println("Número máximo de intentos alcanzado. Saliendo del sistema.");
+        System.out.println("\n🔒 Número máximo de intentos alcanzado. Saliendo del sistema.");
         return false;
     }
     
     /**
-     * Autentica un usuario contra el sistema.
+     * Autentica un usuario.
      */
     private static UsuarioSistema autenticarUsuario(String username, String password) 
             throws AutenticacionException {
-        
         if (username.isEmpty() || password.isEmpty()) {
             throw new AutenticacionException("Usuario y contraseña son obligatorios.");
         }
         
-        Optional<UsuarioSistema> usuario = sistema.getUsuarios().stream()
+        return sistema.getUsuarios().stream()
             .filter(u -> u.getUsername().equals(username) && u.autenticar(password))
-            .findFirst();
-        
-        if (usuario.isPresent()) {
-            return usuario.get();
-        } else {
-            throw new AutenticacionException("Usuario o contraseña incorrectos.");
-        }
+            .findFirst()
+            .orElseThrow(() -> new AutenticacionException("Usuario o contraseña incorrectos."));
     }
     
     /**
-     * Muestra alertas de repuestos con stock bajo.
+     * Muestra alertas de stock bajo.
      */
     private static void mostrarAlertasStock() {
         List<Repuesto> stockBajo = sistema.getRepuestos().stream()
@@ -237,132 +323,144 @@ public class Main {
             .collect(Collectors.toList());
         
         if (!stockBajo.isEmpty()) {
-            System.out.println("\n⚠️  ALERTAS DE STOCK BAJO:");
-            System.out.println("─".repeat(60));
+            System.out.println("\n⚠️  ╔══════════════════════════════════════════════════════╗");
+            System.out.println("    ║           ALERTAS DE STOCK BAJO                    ║");
+            System.out.println("    ╚══════════════════════════════════════════════════════╝");
+            
             for (Repuesto rep : stockBajo) {
-                System.out.printf("⚠️  %s - %s | Stock: %d (Mínimo: %d)%n", 
+                System.out.printf("    🔴 %s - %s | Stock: %d (Mínimo: %d) | Ubicación: %s%n", 
                                  rep.getCodigo(), rep.getNombre(), 
-                                 rep.getStockActual(), rep.getStockMinimo());
+                                 rep.getStockActual(), rep.getStockMinimo(),
+                                 rep.getUbicacionBodega());
             }
-            System.out.println("─".repeat(60));
         }
     }
     
     /**
-     * Muestra el menú principal según el rol del usuario.
+     * Muestra resumen al iniciar sesión.
+     */
+    private static void mostrarResumenInicio() {
+        System.out.println("\n📊 RESUMEN DEL SISTEMA:");
+        System.out.println("┌────────────────────────────────────────────┐");
+        System.out.printf("│ Clientes registrados:   %-18d │%n", sistema.getClientes().size());
+        System.out.printf("│ Equipos registrados:    %-18d │%n", sistema.getEquipos().size());
+        System.out.printf("│ Órdenes activas:        %-18d │%n", 
+                         sistema.getOrdenesReparacion().stream()
+                             .filter(o -> o.getEstado() != EstadoOrden.ENTREGADO && 
+                                        o.getEstado() != EstadoOrden.CANCELADO)
+                             .count());
+        System.out.printf("│ Repuestos en inventario: %-17d │%n", sistema.getRepuestos().size());
+        System.out.println("└────────────────────────────────────────────┘");
+    }
+    
+    /**
+     * Menú principal.
      */
     private static void mostrarMenuPrincipal() {
         boolean salir = false;
         
         while (!salir) {
-            System.out.println("\n" + "=".repeat(60));
-            System.out.println("  MENÚ PRINCIPAL - COMPUTECH REPAIR");
-            System.out.println("=".repeat(60));
-            System.out.println("Usuario: " + usuarioActual.getUsername() + 
-                             " | Rol: " + usuarioActual.getRol().getDescripcion());
-            System.out.println("─".repeat(60));
+            System.out.println("\n╔══════════════════════════════════════════════════════════╗");
+            System.out.println("║              MENÚ PRINCIPAL - COMPUTECH                  ║");
+            System.out.println("╠══════════════════════════════════════════════════════════╣");
+            System.out.printf("║ Usuario: %-20s Rol: %-20s ║%n", 
+                             usuarioActual.getUsername(), 
+                             usuarioActual.getRol().getDescripcion());
+            System.out.println("╠══════════════════════════════════════════════════════════╣");
+            System.out.println("║ 1. 👥 Gestión de Clientes                                ║");
+            System.out.println("║ 2. 💻 Gestión de Equipos                                ║");
             
-            // Opciones comunes para todos los roles
-            System.out.println("1. Gestión de Clientes");
-            System.out.println("2. Gestión de Equipos");
-            
-            // Opciones según rol
             switch (usuarioActual.getRol()) {
                 case ADMINISTRADOR:
-                    System.out.println("3. Gestión de Técnicos");
-                    System.out.println("4. Gestión de Repuestos");
-                    System.out.println("5. Gestión de Órdenes de Reparación");
-                    System.out.println("6. Facturación y Reportes");
-                    System.out.println("7. Alertas de Stock");
-                    System.out.println("8. Gestión de Usuarios");
+                    System.out.println("║ 3. 🔧 Gestión de Técnicos                               ║");
+                    System.out.println("║ 4. 📦 Gestión de Repuestos                              ║");
+                    System.out.println("║ 5. 📋 Órdenes de Reparación                             ║");
+                    System.out.println("║ 6. 💰 Facturación y Pagos                               ║");
+                    System.out.println("║ 7. 📊 Reportes y Estadísticas                           ║");
+                    System.out.println("║ 8. 🔍 Búsqueda Avanzada                                 ║");
+                    System.out.println("║ 9. 🔔 Historial de Notificaciones                       ║");
+                    System.out.println("║ 10. 👤 Gestión de Usuarios                              ║");
                     break;
-                    
                 case TECNICO:
-                    System.out.println("3. Gestión de Repuestos (consulta)");
-                    System.out.println("4. Gestión de Órdenes de Reparación");
-                    System.out.println("5. Bitácora de Reparación");
+                    System.out.println("║ 3. 📦 Consultar Repuestos                               ║");
+                    System.out.println("║ 4. 📋 Mis Órdenes de Reparación                         ║");
+                    System.out.println("║ 5. 📝 Bitácora de Reparación                            ║");
+                    System.out.println("║ 6. 🔍 Buscar Repuestos                                  ║");
                     break;
-                    
                 case RECEPCIONISTA:
-                    System.out.println("3. Gestión de Repuestos (consulta)");
-                    System.out.println("4. Crear Orden de Reparación");
-                    System.out.println("5. Facturación");
+                    System.out.println("║ 3. 📦 Consultar Repuestos                               ║");
+                    System.out.println("║ 4. 📋 Crear Orden de Reparación                         ║");
+                    System.out.println("║ 5. 💰 Facturación                                       ║");
+                    System.out.println("║ 6. 🔍 Búsqueda de Clientes                              ║");
                     break;
             }
             
-            System.out.println("0. Cerrar Sesión");
-            System.out.println("─".repeat(60));
-            System.out.print("Seleccione una opción: ");
+            System.out.println("║ 0. 🚪 Cerrar Sesión                                     ║");
+            System.out.println("╚══════════════════════════════════════════════════════════╝");
+            System.out.print("📌 Seleccione una opción: ");
             
             try {
                 int opcion = Integer.parseInt(scanner.nextLine());
-                
                 if (opcion == 0) {
                     salir = true;
-                    System.out.println("Cerrando sesión...");
+                    SistemaLogs.getInstancia().registrarOperacion(usuarioActual.getUsername(), 
+                                                   "CIERRE_SESION", "Sesión cerrada");
                     usuarioActual = null;
                 } else {
                     procesarOpcionMenu(opcion);
                 }
             } catch (NumberFormatException e) {
-                System.out.println("Error: Debe ingresar un número válido.");
+                System.out.println("❌ Error: Debe ingresar un número válido.");
             }
         }
     }
     
     /**
-     * Procesa la opción seleccionada del menú principal.
+     * Procesa la opción del menú principal.
      */
     private static void procesarOpcionMenu(int opcion) {
-        switch (opcion) {
-            case 1:
-                menuGestionClientes();
-                break;
-            case 2:
-                menuGestionEquipos();
-                break;
-            case 3:
-                if (usuarioActual.getRol() == RolUsuario.ADMINISTRADOR) {
-                    menuGestionTecnicos();
-                } else {
-                    consultarRepuestos();
-                }
-                break;
-            case 4:
-                if (usuarioActual.getRol() == RolUsuario.ADMINISTRADOR) {
-                    menuGestionRepuestos();
-                } else if (usuarioActual.getRol() == RolUsuario.TECNICO) {
-                    menuGestionOrdenes();
-                } else if (usuarioActual.getRol() == RolUsuario.RECEPCIONISTA) {
-                    crearOrdenReparacion();
-                }
-                break;
-            case 5:
-                if (usuarioActual.getRol() == RolUsuario.ADMINISTRADOR) {
-                    menuGestionOrdenes();
-                } else if (usuarioActual.getRol() == RolUsuario.TECNICO) {
-                    menuBitacora();
-                } else if (usuarioActual.getRol() == RolUsuario.RECEPCIONISTA) {
-                    menuFacturacion();
-                }
-                break;
-            case 6:
-                if (usuarioActual.getRol() == RolUsuario.ADMINISTRADOR) {
-                    menuFacturacionReportes();
-                }
-                break;
-            case 7:
-                if (usuarioActual.getRol() == RolUsuario.ADMINISTRADOR) {
-                    mostrarAlertasStock();
-                }
-                break;
-            case 8:
-                if (usuarioActual.getRol() == RolUsuario.ADMINISTRADOR) {
-                    menuGestionUsuarios();
-                }
-                break;
-            default:
-                System.out.println("Opción no válida. Intente de nuevo.");
+        try {
+            switch (opcion) {
+                case 1: menuGestionClientes(); break;
+                case 2: menuGestionEquipos(); break;
+                case 3: 
+                    if (usuarioActual.getRol() == RolUsuario.ADMINISTRADOR) menuGestionTecnicos();
+                    else consultarRepuestos();
+                    break;
+                case 4:
+                    if (usuarioActual.getRol() == RolUsuario.ADMINISTRADOR) menuGestionRepuestos();
+                    else if (usuarioActual.getRol() == RolUsuario.TECNICO) menuMisOrdenes();
+                    else if (usuarioActual.getRol() == RolUsuario.RECEPCIONISTA) crearOrdenReparacion();
+                    break;
+                case 5:
+                    if (usuarioActual.getRol() == RolUsuario.ADMINISTRADOR) menuGestionOrdenes();
+                    else if (usuarioActual.getRol() == RolUsuario.TECNICO) menuBitacora();
+                    else if (usuarioActual.getRol() == RolUsuario.RECEPCIONISTA) menuFacturacion();
+                    break;
+                case 6:
+                    if (usuarioActual.getRol() == RolUsuario.ADMINISTRADOR) menuFacturacionReportes();
+                    else if (usuarioActual.getRol() == RolUsuario.TECNICO) buscarRepuestos();
+                    else if (usuarioActual.getRol() == RolUsuario.RECEPCIONISTA) menuBusquedaClientes();
+                    break;
+                case 7:
+                    if (usuarioActual.getRol() == RolUsuario.ADMINISTRADOR) menuReportesEstadisticas();
+                    break;
+                case 8:
+                    if (usuarioActual.getRol() == RolUsuario.ADMINISTRADOR) menuBusquedaAvanzada();
+                    break;
+                case 9:
+                    if (usuarioActual.getRol() == RolUsuario.ADMINISTRADOR) menuHistorialNotificaciones();
+                    break;
+                case 10:
+                    if (usuarioActual.getRol() == RolUsuario.ADMINISTRADOR) menuGestionUsuarios();
+                    break;
+                default:
+                    System.out.println("❌ Opción no válida.");
+            }
+        } catch (Exception e) {
+            System.out.println("❌ Error: " + e.getMessage());
+            SistemaLogs.getInstancia().registrarError(usuarioActual.getUsername(), 
+                                                       "PROCESAR_OPCION_" + opcion, e.getMessage());
         }
     }
     
@@ -1608,8 +1706,346 @@ public class Main {
             System.out.printf("  %s - Rol: %s%n", u.getUsername(), u.getRol().getDescripcion());
         }
     }
+    private static void menuMisOrdenes() {
+        System.out.println("\n📋 MIS ÓRDENES ASIGNADAS");
+        
+        if (usuarioActual.getRol() != RolUsuario.TECNICO || usuarioActual.getPersona() == null) {
+            System.out.println("No tiene órdenes asignadas como técnico.");
+            return;
+        }
+        
+        Tecnico tecnico = (Tecnico) usuarioActual.getPersona();
+        List<OrdenReparacion> misOrdenes = tecnico.getOrdenesAsignadas();
+        
+        if (misOrdenes.isEmpty()) {
+            System.out.println("No tiene órdenes asignadas actualmente.");
+            return;
+        }
+        
+        System.out.println("─".repeat(80));
+        System.out.printf("%-5s %-12s %-20s %-20s %-15s%n", 
+                         "ID", "FECHA", "CLIENTE", "EQUIPO", "ESTADO");
+        System.out.println("─".repeat(80));
+        
+        for (OrdenReparacion orden : misOrdenes) {
+            System.out.printf("%-5d %-12s %-20s %-20s %-15s%n",
+                            orden.getId(),
+                            orden.getFechaIngreso().toLocalDate().toString(),
+                            limitarTexto(orden.getCliente().getNombreCompleto(), 20),
+                            limitarTexto(orden.getEquipo().getMarca() + " " + orden.getEquipo().getModelo(), 20),
+                            orden.getEstado().getDescripcion());
+        }
+        System.out.println("─".repeat(80));
+        
+        System.out.print("\n¿Desea ver el detalle de alguna orden? (ID o 0 para volver): ");
+        int id = Integer.parseInt(scanner.nextLine());
+        if (id > 0) {
+            OrdenReparacion orden = buscarOrdenPorId(id);
+            if (orden != null && misOrdenes.contains(orden)) {
+                mostrarDetalleOrden(orden);
+            } else {
+                System.out.println("Orden no encontrada o no está asignada a usted.");
+            }
+        }
+    }
     
-    // ============ MÉTODOS AUXILIARES ============
+    /**
+     * Muestra el detalle completo de una orden.
+     */
+    private static void mostrarDetalleOrden(OrdenReparacion orden) {
+        System.out.println("\n╔══════════════════════════════════════════════════════════╗");
+        System.out.println("║           DETALLE DE ORDEN #" + orden.getId() + "                           ║");
+        System.out.println("╚══════════════════════════════════════════════════════════╝");
+        System.out.println("Fecha ingreso: " + orden.getFechaIngreso().format(dateFormatter));
+        System.out.println("Estado: " + orden.getEstado().getDescripcion());
+        System.out.println("Cliente: " + orden.getCliente().getNombreCompleto());
+        System.out.println("Teléfono: " + orden.getCliente().getTelefono());
+        System.out.println("Equipo: " + orden.getEquipo().getMarca() + " " + orden.getEquipo().getModelo());
+        System.out.println("Serie: " + orden.getEquipo().getNumeroSerie());
+        System.out.println("Problema reportado: " + orden.getProblemaReportado());
+        
+        if (orden.getDiagnostico() != null && !orden.getDiagnostico().isEmpty()) {
+            System.out.println("Diagnóstico: " + orden.getDiagnostico());
+            System.out.println("Tiempo estimado: " + orden.getTiempoEstimado() + " horas");
+        }
+        
+        System.out.println("\n👨‍🔧 Técnicos asignados:");
+        for (Tecnico t : orden.getTecnicosAsignados()) {
+            System.out.println("  - " + t.getNombreCompleto());
+        }
+        
+        System.out.println("\n🔩 Repuestos utilizados:");
+        if (orden.getRepuestosUtilizados().isEmpty()) {
+            System.out.println("  No se han utilizado repuestos.");
+        } else {
+            for (OrdenReparacion.RepuestoUtilizado ru : orden.getRepuestosUtilizados()) {
+                System.out.printf("  - %s x%d ($%.2f c/u) = $%.2f%n", 
+                                 ru.getRepuesto().getNombre(), ru.getCantidad(),
+                                 ru.getPrecioUnitario(), ru.getSubtotal());
+            }
+        }
+        
+        System.out.println("\n📝 Bitácora:");
+        if (orden.getBitacora().isEmpty()) {
+            System.out.println("  No hay actividades registradas.");
+        } else {
+            for (ActividadBitacora act : orden.getBitacora()) {
+                System.out.println("  " + act.toString());
+            }
+        }
+    }
+    
+    /**
+     * Búsqueda avanzada (admin).
+     */
+    private static void menuBusquedaAvanzada() {
+        System.out.println("\n🔍 BÚSQUEDA AVANZADA");
+        System.out.println("1. Buscar clientes");
+        System.out.println("2. Buscar equipos");
+        System.out.println("3. Buscar órdenes");
+        System.out.println("4. Buscar repuestos");
+        System.out.println("0. Volver");
+        System.out.print("Seleccione: ");
+        
+        int opcion = Integer.parseInt(scanner.nextLine());
+        
+        switch (opcion) {
+            case 1:
+                System.out.print("Buscar por (nombre/cedula/telefono/email): ");
+                String criterioC = scanner.nextLine().trim();
+                System.out.print("Valor a buscar: ");
+                String valorC = scanner.nextLine().trim();
+                List<Cliente> resultadosC = ServicioBusqueda.getInstancia().buscarClientes(
+                    sistema.getClientes(), criterioC, valorC);
+                System.out.println("\nResultados: " + resultadosC.size());
+                resultadosC.forEach(c -> System.out.println("  - " + c.getNombreCompleto() + " (" + c.getCedula() + ")"));
+                break;
+            case 2:
+                System.out.print("Buscar por (marca/modelo/serie/propietario): ");
+                String criterioE = scanner.nextLine().trim();
+                System.out.print("Valor a buscar: ");
+                String valorE = scanner.nextLine().trim();
+                List<Equipo> resultadosE = ServicioBusqueda.getInstancia().buscarEquipos(
+                    sistema.getEquipos(), criterioE, valorE);
+                System.out.println("\nResultados: " + resultadosE.size());
+                resultadosE.forEach(e -> System.out.println("  - " + e.getMarca() + " " + e.getModelo() + " (Serie: " + e.getNumeroSerie() + ")"));
+                break;
+            case 3:
+                System.out.print("Buscar por (id/cliente/equipo/estado): ");
+                String criterioO = scanner.nextLine().trim();
+                System.out.print("Valor a buscar: ");
+                String valorO = scanner.nextLine().trim();
+                List<OrdenReparacion> resultadosO = ServicioBusqueda.getInstancia().buscarOrdenes(
+                    sistema.getOrdenesReparacion(), criterioO, valorO);
+                System.out.println("\nResultados: " + resultadosO.size());
+                resultadosO.forEach(o -> System.out.println("  - #" + o.getId() + " " + o.getCliente().getNombreCompleto() + " - " + o.getEstado().getDescripcion()));
+                break;
+            case 4:
+                System.out.print("Buscar por (codigo/nombre/categoria/proveedor): ");
+                String criterioR = scanner.nextLine().trim();
+                System.out.print("Valor a buscar: ");
+                String valorR = scanner.nextLine().trim();
+                List<Repuesto> resultadosR = ServicioBusqueda.getInstancia().buscarRepuestos(
+                    sistema.getRepuestos(), criterioR, valorR);
+                System.out.println("\nResultados: " + resultadosR.size());
+                resultadosR.forEach(r -> System.out.println("  - " + r.getCodigo() + " " + r.getNombre() + " (Stock: " + r.getStockActual() + ")"));
+                break;
+        }
+    }
+    
+    /**
+     * Reportes y estadísticas (admin).
+     */
+    private static void menuReportesEstadisticas() {
+        System.out.println("\n📊 REPORTES Y ESTADÍSTICAS");
+        System.out.println("1. Estadísticas generales del taller");
+        System.out.println("2. Reporte de reparaciones por período");
+        System.out.println("3. Rentabilidad por técnico");
+        System.out.println("4. Repuestos más utilizados");
+        System.out.println("5. Historial de reparaciones por cliente");
+        System.out.println("0. Volver");
+        System.out.print("Seleccione: ");
+        
+        int opcion = Integer.parseInt(scanner.nextLine());
+        
+        switch (opcion) {
+            case 1: mostrarEstadisticasGenerales(); break;
+            case 2: mostrarReporteReparaciones(); break;
+            case 3: mostrarRentabilidadTecnicos(); break;
+            case 4: mostrarRepuestosMasUsados(); break;
+            case 5: mostrarHistorialCliente(); break;
+        }
+    }
+    
+    private static void mostrarEstadisticasGenerales() {
+        ServicioReportes.EstadisticasTaller stats = ServicioReportes.getInstancia().generarEstadisticasTaller(
+            sistema.getOrdenesReparacion(), sistema.getRepuestos(), sistema.getClientes());
+        
+        System.out.println("\n📊 ESTADÍSTICAS GENERALES DEL TALLER");
+        System.out.println("═══════════════════════════════════════════");
+        System.out.println("📋 Total órdenes: " + stats.getTotalOrdenes());
+        System.out.println("🔄 Órdenes activas: " + stats.getOrdenesActivas());
+        System.out.println("✅ Órdenes entregadas: " + stats.getOrdenesEntregadas());
+        System.out.println("👥 Total clientes: " + stats.getTotalClientes());
+        System.out.println("⚠️  Repuestos bajo stock: " + stats.getRepuestosBajoStock());
+        System.out.printf("💰 Valor inventario: $%,.2f%n", stats.getValorInventario());
+    }
+    
+    private static void mostrarReporteReparaciones() {
+        System.out.print("Fecha inicio (dd/MM/yyyy): ");
+        LocalDateTime inicio = LocalDateTime.parse(scanner.nextLine() + " 00:00", dateFormatter);
+        System.out.print("Fecha fin (dd/MM/yyyy): ");
+        LocalDateTime fin = LocalDateTime.parse(scanner.nextLine() + " 23:59", dateFormatter);
+        
+        ServicioReportes.ReporteReparaciones reporte = ServicioReportes.getInstancia().generarReporteReparaciones(
+            sistema.getOrdenesReparacion(), inicio, fin);
+        
+        System.out.println("\n📋 REPORTE DE REPARACIONES");
+        System.out.println("Período: " + inicio.toLocalDate() + " al " + fin.toLocalDate());
+        System.out.println("Total órdenes: " + reporte.getTotalOrdenes());
+        System.out.println("\nPor estado:");
+        reporte.getPorEstado().forEach((estado, cantidad) -> 
+            System.out.printf("  %-25s: %d%n", estado.getDescripcion(), cantidad));
+    }
+    
+    private static void mostrarRentabilidadTecnicos() {
+        List<ServicioReportes.ReporteRentabilidadTecnico> reportes = 
+            ServicioReportes.getInstancia().generarReporteRentabilidadPorTecnico(
+                sistema.getOrdenesReparacion(), sistema.getFacturas());
+        
+        System.out.println("\n💰 RENTABILIDAD POR TÉCNICO");
+        System.out.println("─".repeat(80));
+        System.out.printf("%-25s %-8s %-12s %-12s %-15s%n", 
+                         "TÉCNICO", "ÓRDENES", "COMPLETADAS", "% ÉXITO", "INGRESOS");
+        System.out.println("─".repeat(80));
+        
+        for (ServicioReportes.ReporteRentabilidadTecnico r : reportes) {
+            System.out.printf("%-25s %-8d %-12d %-11.1f%% $%-,14.2f%n",
+                            r.getTecnico().getNombreCompleto(),
+                            r.getTotalOrdenes(),
+                            r.getOrdenesCompletadas(),
+                            r.getPorcentajeCompletadas(),
+                            r.getIngresosGenerados());
+        }
+        System.out.println("─".repeat(80));
+    }
+    
+    private static void mostrarRepuestosMasUsados() {
+        System.out.print("Fecha inicio (dd/MM/yyyy): ");
+        LocalDateTime inicio = LocalDateTime.parse(scanner.nextLine() + " 00:00", dateFormatter);
+        System.out.print("Fecha fin (dd/MM/yyyy): ");
+        LocalDateTime fin = LocalDateTime.parse(scanner.nextLine() + " 23:59", dateFormatter);
+        
+        List<ServicioReportes.ReporteUsoRepuesto> reportes = 
+            ServicioReportes.getInstancia().generarReporteRepuestosMasUsados(
+                sistema.getOrdenesReparacion(), inicio, fin);
+        
+        System.out.println("\n🔩 REPUESTOS MÁS UTILIZADOS");
+        System.out.println("─".repeat(80));
+        System.out.printf("%-30s %-10s %-12s %-12s%n", 
+                         "REPUESTO", "CANTIDAD", "COSTO TOTAL", "GANANCIA");
+        System.out.println("─".repeat(80));
+        
+        for (ServicioReportes.ReporteUsoRepuesto r : reportes) {
+            System.out.printf("%-30s %-10d $%-,11.2f $%-,11.2f%n",
+                            r.getRepuesto().getNombre(),
+                            r.getCantidadTotal(),
+                            r.getCostoTotal(),
+                            r.getGananciaTotal());
+        }
+        System.out.println("─".repeat(80));
+    }
+    
+    private static void mostrarHistorialCliente() {
+        System.out.print("Cédula del cliente: ");
+        String cedula = scanner.nextLine().trim();
+        Cliente cliente = buscarClientePorCedula(cedula);
+        
+        if (cliente == null) {
+            System.out.println("Cliente no encontrado.");
+            return;
+        }
+        
+        System.out.println("\n📋 HISTORIAL DE REPARACIONES");
+        System.out.println("Cliente: " + cliente.getNombreCompleto());
+        System.out.println("─".repeat(80));
+        
+        for (OrdenReparacion orden : cliente.getHistorialReparaciones()) {
+            System.out.printf("#%d - %s - %s %s - %s%n",
+                            orden.getId(),
+                            orden.getFechaIngreso().toLocalDate(),
+                            orden.getEquipo().getMarca(),
+                            orden.getEquipo().getModelo(),
+                            orden.getEstado().getDescripcion());
+        }
+    }
+    
+    /**
+     * Historial de notificaciones.
+     */
+    private static void menuHistorialNotificaciones() {
+        System.out.print("Cédula del cliente para ver notificaciones: ");
+        String cedula = scanner.nextLine().trim();
+        Cliente cliente = buscarClientePorCedula(cedula);
+        
+        if (cliente == null) {
+            System.out.println("Cliente no encontrado.");
+            return;
+        }
+        
+        List<SistemaNotificaciones.Notificacion> notificaciones = 
+            SistemaNotificaciones.getInstancia().getNotificacionesCliente(cliente);
+        
+        if (notificaciones.isEmpty()) {
+            System.out.println("No hay notificaciones enviadas a este cliente.");
+        } else {
+            System.out.println("\n📧 NOTIFICACIONES ENVIADAS A: " + cliente.getNombreCompleto());
+            for (SistemaNotificaciones.Notificacion n : notificaciones) {
+                System.out.println("  [" + n.getFechaEnvio().format(dateFormatter) + "] " + n.getAsunto());
+            }
+        }
+    }
+    
+    /**
+     * Búsqueda de clientes (recepcionista).
+     */
+    private static void menuBusquedaClientes() {
+        System.out.print("Buscar cliente por (nombre/cedula): ");
+        String criterio = scanner.nextLine().trim();
+        System.out.print("Valor: ");
+        String valor = scanner.nextLine().trim();
+        
+        List<Cliente> resultados = ServicioBusqueda.getInstancia().buscarClientes(
+            sistema.getClientes(), criterio, valor);
+        
+        if (resultados.isEmpty()) {
+            System.out.println("No se encontraron clientes.");
+        } else {
+            resultados.forEach(c -> System.out.println("  - " + c.getNombreCompleto() + " | " + c.getCedula() + " | " + c.getTelefono()));
+        }
+    }
+    
+    /**
+     * Búsqueda de repuestos (técnico).
+     */
+    private static void buscarRepuestos() {
+        System.out.print("Buscar repuesto por (nombre/categoria): ");
+        String criterio = scanner.nextLine().trim();
+        System.out.print("Valor: ");
+        String valor = scanner.nextLine().trim();
+        
+        List<Repuesto> resultados = ServicioBusqueda.getInstancia().buscarRepuestos(
+            sistema.getRepuestos(), criterio, valor);
+        
+        if (resultados.isEmpty()) {
+            System.out.println("No se encontraron repuestos.");
+        } else {
+            resultados.forEach(r -> System.out.printf("  %s - %s | Stock: %d | Precio: $%.2f%n",
+                                                      r.getCodigo(), r.getNombre(), 
+                                                      r.getStockActual(), r.getPrecioVenta()));
+        }
+    }
+
     
     /**
      * Limita la longitud de un texto para mostrarlo en tablas.

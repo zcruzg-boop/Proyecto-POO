@@ -4,7 +4,6 @@ import java.time.LocalDateTime;
 
 /**
  * Clase abstracta que representa una persona en el sistema.
- * Aplica el principio de abstracción y herencia.
  */
 public abstract class Persona {
     
